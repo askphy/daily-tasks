@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My Daily Activity Manager</title>
+<meta name="theme-color" content="#1f3a68">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Activities">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="config.js"></script>
+<style>
+:root{--bg:#f4f6fa;--card:#fff;--ink:#1c2433;--muted:#5d6779;--line:#e3e7ee;--pri:#1f3a68;--pri2:#2f5aa8;--ok:#1a7f4b;--warn:#b54708;--bad:#b42318;--chip:#eef2f8;
+ --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45}
+header{background:var(--pri);color:#fff;padding:calc(12px + var(--st)) 16px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;font-weight:650}
+.hdr-r{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px}
+.badge{border-radius:20px;padding:3px 10px;font-size:12px;font-weight:600;background:rgba(255,255,255,.15)}
+.badge.ok::before,.badge.off::before,.badge.loc::before{content:"● "}
+.badge.ok::before{color:#6ee7a8}.badge.off::before{color:#fbbf24}.badge.loc::before{color:#cbd5e1}
+nav{display:flex;gap:4px;background:#fff;border-bottom:1px solid var(--line);padding:0 10px;overflow-x:auto;position:sticky;top:0;z-index:5}
+nav button{border:0;background:none;padding:12px 14px;font-size:14px;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap;font-family:inherit}
+nav button .ic{margin-right:5px}
+nav button.on{color:var(--pri);border-color:var(--pri);font-weight:600}
+main{max-width:980px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.card h2{font-size:15.5px;margin:0 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.full{grid-column:1/-1}
+label{font-size:12.5px;color:var(--muted);display:block;margin-bottom:4px}
+input,select,textarea{width:100%;padding:10px 11px;border:1px solid #cfd5df;border-radius:8px;font:inherit;font-size:16px;background:#fff;color:var(--ink);min-height:44px}
+textarea{min-height:64px;resize:vertical}
+input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--pri)}
+.btn{border:0;border-radius:8px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer;background:var(--pri);color:#fff;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}
+.btn:hover{background:var(--pri2)}
+.btn:disabled{opacity:.6;cursor:default}
+.btn.ghost{background:var(--chip);color:var(--pri)}
+.btn.ok{background:var(--ok)}.btn.warn{background:#fff4e5;color:var(--warn)}
+.btn.sm{padding:6px 12px;font-size:13.5px;min-height:36px}
+.btn.block{width:100%}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.stat b{display:block;font-size:24px;color:var(--pri)}
+.stat span{font-size:12px;color:var(--muted)}
+.alert{border-radius:12px;padding:12px 14px;margin-bottom:14px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:14px}
+.alert.red{background:#fde8e7;border:1px solid #f5b5b0;color:#7a1a12}
+.alert.amber{background:#fff4e5;border:1px solid #f7c98b;color:#7a3e05}
+.alert.green{background:#e6f4ea;border:1px solid #a8dbb8;color:#14532d}
+.task{display:flex;gap:10px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
+.task:first-child{border-top:0}
+.task .chk{width:26px;height:26px;flex:none;margin-top:1px;cursor:pointer;accent-color:var(--ok)}
+.task .body{flex:1}
+.task .t{font-weight:600;overflow-wrap:anywhere}
+.task .meta{font-size:12.5px;color:var(--muted);margin-top:3px;display:flex;gap:6px 8px;flex-wrap:wrap;align-items:center}
+.task .notes{font-size:13.5px;color:#475467;margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere}
+.chip{background:var(--chip);color:var(--pri);border-radius:20px;padding:1px 8px;font-size:12px;font-weight:600;white-space:nowrap}
+.p-High{background:#fde8e7;color:var(--bad)}.p-Medium{background:#fef0c7;color:var(--warn)}.p-Low{background:#e6f4ea;color:var(--ok)}
+.overdue{color:var(--bad);font-weight:600}
+.icon{border:0;background:none;cursor:pointer;color:var(--muted);font-size:17px;padding:6px;min-width:36px;min-height:36px;border-radius:8px}
+.icon:hover{background:var(--chip)}
+.empty{color:var(--muted);text-align:center;padding:22px 0;font-size:14px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{border:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{background:#eef2f8;color:var(--pri);font-weight:600}
+.bar{height:10px;background:var(--pri2);border-radius:5px}
+.hide{display:none!important}
+.overlay{position:fixed;inset:0;background:rgba(16,24,40,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:30;overflow-y:auto}
+.overlay .box{background:#fff;border-radius:14px;padding:18px;max-width:460px;width:100%;max-height:calc(100vh - 32px);overflow-y:auto}
+.overlay .box h3{margin:0 0 6px;font-size:17px}
+.overlay .box p.sub{margin:0 0 12px;color:var(--muted);font-size:13.5px}
+.overlay .box .row.end{justify-content:flex-end;margin-top:12px}
+#auth{background:var(--pri);z-index:40}
+#auth .box{max-width:400px}
+.err{color:var(--bad);font-size:13px;min-height:18px;margin-top:6px}
+.or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px;margin:12px 0}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.linklist a{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;color:var(--ink);text-decoration:none;font-weight:600}
+.linklist a:hover{background:var(--chip)}
+.linklist small{display:block;color:var(--muted);font-weight:400}
+.toast{position:fixed;bottom:calc(84px + var(--sb));left:50%;transform:translateX(-50%);background:#1c2433;color:#fff;padding:10px 16px;border-radius:8px;font-size:14px;opacity:0;transition:.3s;pointer-events:none;z-index:50;max-width:90vw;text-align:center}
+.toast.show{opacity:1}
+.rep-head{text-align:center;margin-bottom:10px}
+.rep-head h3{margin:0;font-size:17px}.rep-head p{margin:3px 0;color:var(--muted);font-size:13px}
+.kv{font-size:13.5px;color:var(--muted)}
+code.uid{background:var(--chip);padding:3px 6px;border-radius:6px;font-size:13px;overflow-wrap:anywhere}
+.check{display:flex;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+.check label{margin:0;color:var(--ink);font-size:14px}
+@media (max-width:640px){
+ main{padding:12px 12px calc(84px + var(--sb))}
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ nav{position:fixed;top:auto;bottom:0;left:0;right:0;border-top:1px solid var(--line);border-bottom:0;padding:0 0 var(--sb);justify-content:space-around;box-shadow:0 -2px 10px rgba(0,0,0,.05)}
+ nav button{flex:1;display:flex;flex-direction:column;align-items:center;font-size:11px;padding:8px 2px;border-bottom:0;border-top:3px solid transparent}
+ nav button .ic{margin:0 0 2px;font-size:19px}
+ nav button.on{border-top-color:var(--pri)}
+ header h1{font-size:16.5px}
+ .card{padding:14px}
+}
+@media print{
+ header,nav,.noprint,.toast,.overlay,.alert{display:none!important}
+ body{background:#fff}main{padding:0;max-width:none}
+ .card{border:0;padding:0}
+ tr{page-break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<header>
+ <h1>📋 My Daily Activity Manager</h1>
+ <div class="hdr-r">
+  <span id="today"></span>
+  <span class="badge loc" id="sync">This device only</span>
+  <button class="btn sm ghost hide" id="b-install">⬇ Install app</button>
+ </div>
+</header>
+<nav>
+ <button data-v="tasks" class="on"><span class="ic">📝</span>Today</button>
+ <button data-v="saved"><span class="ic">✅</span>Saved</button>
+ <button data-v="report"><span class="ic">📊</span>Reports</button>
+ <button data-v="settings"><span class="ic">⚙️</span>Settings</button>
+</nav>
+<main>
+
+<!-- TODAY -->
+<section id="view-tasks">
+ <div id="alerts"></div>
+ <div class="stats">
+  <div class="stat"><b id="s-pending">0</b><span>Pending tasks</span></div>
+  <div class="stat"><b id="s-today">0</b><span>Completed today</span></div>
+  <div class="stat"><b id="s-overdue">0</b><span>Overdue</span></div>
+  <div class="stat"><b id="s-week">0</b><span>Completed this week</span></div>
+ </div>
+ <div class="card">
+  <h2>➕ Add a task</h2>
+  <form id="f-task">
+   <div class="grid">
+    <div class="full"><label for="t-title">Task *</label><input id="t-title" required placeholder="e.g. Review result processing status" autocomplete="off"></div>
+    <div><label for="t-cat">Category</label><select id="t-cat"></select></div>
+    <div><label for="t-pri">Priority</label><select id="t-pri"><option>High</option><option selected>Medium</option><option>Low</option></select></div>
+    <div><label for="t-due">Due date</label><input type="date" id="t-due"></div>
+    <div><label for="t-time">Time (optional)</label><input type="time" id="t-time"></div>
+    <div><label for="t-rep">Repeat</label><select id="t-rep">
+     <option value="none">Does not repeat</option><option value="daily">Every day</option>
+     <option value="workdays">Every working day</option><option value="weekdays">Mon–Fri</option>
+     <option value="weekly">Every week</option><option value="monthly">Every month</option></select></div>
+    <div class="full"><label for="t-notes">Notes (optional)</label><textarea id="t-notes" placeholder="Details, people involved, file numbers…"></textarea></div>
+   </div>
+   <div class="row" style="margin-top:10px">
+    <button class="btn">Add task</button>
+    <button type="button" class="btn ghost" id="b-quick">✔ Log as already done</button>
+   </div>
+  </form>
+ </div>
+ <div class="card">
+  <div class="row" style="justify-content:space-between;margin-bottom:6px">
+   <h2 style="margin:0">Pending tasks</h2>
+   <select id="t-filter" style="width:auto"><option value="">All categories</option></select>
+  </div>
+  <div id="list-pending"></div>
+ </div>
+</section>
+
+<!-- SAVED -->
+<section id="view-saved" class="hide">
+ <div class="card">
+  <h2>✅ Saved (completed) activities</h2>
+  <div class="grid" style="margin-bottom:10px">
+   <div><label for="sv-q">Search</label><input id="sv-q" placeholder="Search text…"></div>
+   <div><label for="sv-cat">Category</label><select id="sv-cat"><option value="">All</option></select></div>
+   <div><label for="sv-from">From</label><input type="date" id="sv-from"></div>
+   <div><label for="sv-to">To</label><input type="date" id="sv-to"></div>
+  </div>
+  <div id="list-saved"></div>
+ </div>
+</section>
+
+<!-- REPORT -->
+<section id="view-report" class="hide">
+ <div class="card noprint">
+  <h2>📊 Generate report</h2>
+  <div class="grid">
+   <div><label for="r-period">Period</label><select id="r-period">
+    <option value="today">Today</option><option value="week" selected>This week</option>
+    <option value="month">This month</option><option value="lastmonth">Last month</option>
+    <option value="year">This year</option><option value="custom">Custom range</option></select></div>
+   <div><label for="r-from">From</label><input type="date" id="r-from"></div>
+   <div><label for="r-to">To</label><input type="date" id="r-to"></div>
+   <div><label for="r-cat">Category</label><select id="r-cat"><option value="">All</option></select></div>
+  </div>
+  <div class="row" style="margin-top:10px">
+   <button class="btn" id="r-go">Show report</button>
+   <button class="btn ghost" id="r-print">🖨 Print / PDF</button>
+   <button class="btn ghost" id="r-csv">⬇ Excel (CSV)</button>
+   <button class="btn ghost" id="r-copy">📋 Copy for Excel</button>
+  </div>
+ </div>
+ <div class="card" id="report-out"></div>
+</section>
+
+<!-- SETTINGS -->
+<section id="view-settings" class="hide">
+ <div class="card">
+  <h2>☁️ Account &amp; sync</h2>
+  <div id="acct"></div>
+ </div>
+ <div class="card">
+  <h2>⏰ Daily update rule</h2>
+  <p class="kv" style="margin-top:0">On every working day you must record at least one activity (or mark the day as leave). After the time below, the app will not let you continue until today is updated, and phone reminders start (if set up).</p>
+  <div class="grid">
+   <div><label for="st-time">Ask me from</label><input type="time" id="st-time"></div>
+  </div>
+  <div class="check"><input type="checkbox" id="off-sun"><label for="off-sun">Sunday is a holiday</label></div>
+  <div class="check"><input type="checkbox" id="off-sat3"><label for="off-sat3">3rd Saturday is a holiday</label></div>
+  <div class="check"><input type="checkbox" id="off-sat"><label for="off-sat">All Saturdays are holidays</label></div>
+  <button class="btn sm" id="st-rule">Save rule</button>
+  <h2 style="margin-top:18px">🌴 Leave &amp; holidays</h2>
+  <div class="row"><input type="date" id="lv-date" style="max-width:200px"><input id="lv-why" placeholder="Reason (optional)" style="max-width:220px"><button class="btn sm" id="lv-add">Add</button></div>
+  <div id="lv-list" style="margin-top:8px"></div>
+  <h2 style="margin-top:18px">📅 Extra phone alarm</h2>
+  <p class="kv" style="margin-top:0">Adds a repeating "Update today's activity" event with an alert to your phone or Outlook calendar, as a back-up to the automatic reminder.</p>
+  <button class="btn sm ghost" id="b-ics-daily">Add daily reminder to my calendar</button>
+ </div>
+ <div class="card">
+  <h2>👤 Report header</h2>
+  <div class="grid">
+   <div><label for="st-name">Your name</label><input id="st-name" placeholder="Name to print on reports"></div>
+   <div><label for="st-desig">Designation / Office</label><input id="st-desig" placeholder="Designation, Organisation"></div>
+  </div>
+  <button class="btn sm" style="margin-top:10px" id="st-save">Save</button>
+ </div>
+ <div class="card">
+  <h2>🏷 Categories</h2>
+  <div id="cat-list" class="row" style="margin-bottom:10px"></div>
+  <div class="row"><input id="cat-new" placeholder="New category" style="max-width:260px"><button class="btn sm" id="cat-add">Add</button></div>
+ </div>
+ <div class="card">
+  <h2>💾 Backup &amp; restore</h2>
+  <p class="kv" style="margin-top:0">With cloud sync on, your records are kept safely online. A backup file is still useful once a month.</p>
+  <div class="row">
+   <button class="btn" id="bk-dl">⬇ Download backup</button>
+   <label class="btn ghost" style="margin:0;color:var(--pri);font-size:15px">⬆ Restore backup<input type="file" id="bk-up" accept=".json" class="hide"></label>
+  </div>
+  <p id="bk-info" class="kv"></p>
+ </div>
+</section>
+</main>
+
+<!-- SIGN-IN (only when cloud sync is configured) -->
+<div class="overlay hide" id="auth"><div class="box">
+ <h3>📋 My Daily Activity Manager</h3>
+ <p class="sub">Sign in to see the same activities on your phone and desktop.</p>
+ <form id="f-auth">
+  <label for="a-email">Email</label><input id="a-email" type="email" autocomplete="username" required>
+  <label for="a-pass" style="margin-top:8px">Password (6+ characters)</label><input id="a-pass" type="password" autocomplete="current-password" required minlength="6">
+  <div class="err" id="a-err"></div>
+  <button class="btn block" id="a-in">Sign in</button>
+  <div class="row" style="justify-content:space-between;margin-top:8px">
+   <button type="button" class="btn sm ghost" id="a-new">Create account</button>
+   <button type="button" class="btn sm ghost" id="a-reset">Forgot password</button>
+  </div>
+ </form>
+ <div id="a-google-wrap"><div class="or">or</div><button class="btn ghost block" id="a-google">Continue with Google</button></div>
+</div></div>
+
+<!-- GENERIC DIALOG -->
+<div class="overlay hide" id="modal"><div class="box"><h3 id="m-title"></h3><div id="m-body"></div></div></div>
+
+<!-- MANDATORY DAILY UPDATE -->
+<div class="overlay hide" id="daily"><div class="box">
+ <h3 id="d-title">Update today's activity</h3>
+ <p class="sub" id="d-sub">Today is a working day and nothing has been recorded yet. Please record what you did.</p>
+ <form id="f-daily">
+  <label for="d-what">What did you do? *</label><input id="d-what" required placeholder="e.g. Reviewed onscreen evaluation progress" autocomplete="off">
+  <div class="grid" style="margin-top:8px">
+   <div><label for="d-cat">Category</label><select id="d-cat"></select></div>
+   <div><label for="d-time">Time</label><input type="time" id="d-time"></div>
+  </div>
+  <label for="d-out" style="margin-top:8px">Outcome (optional)</label><input id="d-out" autocomplete="off">
+  <button class="btn ok block" style="margin-top:12px">Save activity</button>
+ </form>
+ <div class="row" style="margin-top:8px">
+  <button class="btn sm ghost" id="d-pending">Tick a pending task instead</button>
+  <button class="btn sm warn" id="d-leave">I was on leave / holiday</button>
+ </div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const CFG=window.APP_CONFIG||{};
+const FB_VER='13.4.0';
+const KEY='dam_v1';
+const DEFAULT_CATS=['Examinations','Administration','Meetings','Academic','Compliance','Correspondence','Personal'];
+const DEFAULT_META=()=>({cats:DEFAULT_CATS.slice(),profile:{name:'',desig:''},off:{sun:true,sat3:true,satAll:false},remindAt:'17:00',leaves:[],since:null,lastBackup:null});
+let db={tasks:[],meta:DEFAULT_META()};
+let mode='local',uid=null,fb=null,unsub=[],ready=false,dailyHold=0,lastStatus='';
+
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const uidGen=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d);};
+const addDays=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ymd(d);};
+const todayStr=()=>ymd(new Date());
+const hhmm=d=>pad(d.getHours())+':'+pad(d.getMinutes());
+const fmtD=s=>{if(!s)return'';const[y,m,d]=s.slice(0,10).split('-');return d+'-'+m+'-'+y;};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dDate=t=>t.doneDate||ymd(new Date(t.done));
+const dTime=t=>t.doneTime||hhmm(new Date(t.done));
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2200);}
+function weekStart(){const x=new Date();x.setDate(x.getDate()-((x.getDay()+6)%7));return ymd(x);}
+function cleanTask(t){return{id:t.id,title:t.title||'',cat:t.cat||'',pri:t.pri||'Medium',due:t.due||'',time:t.time||'',repeat:t.repeat||'none',notes:t.notes||'',created:t.created||new Date().toISOString(),done:t.done||null,doneDate:t.done?(t.doneDate||ymd(new Date(t.done))):null,doneTime:t.done?(t.doneTime||hhmm(new Date(t.done))):null,remark:t.remark||'',spawned:t.spawned||null};}
+
+/* ---------- dialogs ---------- */
+function sheet(title,html){$('#m-title').textContent=title;$('#m-body').innerHTML=html;$('#modal').classList.remove('hide');}
+function closeSheet(){$('#modal').classList.add('hide');}
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeSheet();});
+function ask(msg,input,okText){return new Promise(res=>{
+ sheet(msg,(input?'<textarea id="m-in" placeholder="Outcome / remark (optional)"></textarea>':'')+`<div class="row end"><button class="btn ghost" id="m-no">Cancel</button><button class="btn" id="m-yes">${esc(okText||'OK')}</button></div>`);
+ if(input)setTimeout(()=>$('#m-in').focus(),50);
+ $('#m-yes').onclick=()=>{const v=input?$('#m-in').value:true;closeSheet();res(v);};
+ $('#m-no').onclick=()=>{closeSheet();res(input?null:false);};});}
+
+/* ---------- storage: local ---------- */
+function migrate(o){const d={tasks:[],meta:DEFAULT_META()};if(!o)return d;
+ d.tasks=(o.tasks||[]).map(cleanTask);
+ const m=o.meta||{};Object.assign(d.meta,m);
+ if(o.cats&&!o.meta)d.meta.cats=o.cats; if(o.profile&&!o.meta)d.meta.profile=o.profile; if(o.lastBackup&&!o.meta)d.meta.lastBackup=o.lastBackup;
+ d.meta.off=Object.assign({sun:true,sat3:true,satAll:false},m.off||{});d.meta.leaves=d.meta.leaves||[];return d;}
+function lsGet(k){try{return JSON.parse(localStorage.getItem(k)||'null');}catch(e){return null;}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+const cacheKey=()=>mode==='cloud'?KEY+'_'+uid:KEY;
+function persistLocal(){lsSet(cacheKey(),db);}
+
+/* ---------- storage: write operations (local or cloud) ---------- */
+async function putTask(t){t=cleanTask(t);const i=db.tasks.findIndex(x=>x.id===t.id);if(i>=0)db.tasks[i]=t;else db.tasks.unshift(t);persistLocal();
+ if(mode==='cloud'){try{await fb.setDoc(fb.doc(fb.fs,'users',uid,'tasks',t.id),t);}catch(e){syncErr(e);}}afterChange();}
+async function delTask(id){db.tasks=db.tasks.filter(x=>x.id!==id);persistLocal();
+ if(mode==='cloud'){try{await fb.deleteDoc(fb.doc(fb.fs,'users',uid,'tasks',id));}catch(e){syncErr(e);}}afterChange();}
+async function putMeta(){persistLocal();if(mode==='cloud'){try{await fb.setDoc(fb.doc(fb.fs,'users',uid),{meta:db.meta});}catch(e){syncErr(e);}}afterChange();}
+async function putMany(list){list=list.map(cleanTask);const map=new Map(db.tasks.map(t=>[t.id,t]));list.forEach(t=>map.set(t.id,t));db.tasks=[...map.values()];persistLocal();
+ if(mode==='cloud'){for(let i=0;i<list.length;i+=400){const b=fb.writeBatch(fb.fs);list.slice(i,i+400).forEach(t=>b.set(fb.doc(fb.fs,'users',uid,'tasks',t.id),t));await b.commit();}}afterChange();}
+function syncErr(e){console.error(e);setBadge('off','Not saved online – check connection');}
+function afterChange(){render();checkDaily();pushStatus();}
+
+/* ---------- working days & daily rule ---------- */
+function isOffByRule(s){const d=pd(s),w=d.getDay(),o=db.meta.off;if(o.sun&&w===0)return true;if(w===6&&(o.satAll||(o.sat3&&d.getDate()>=15&&d.getDate()<=21)))return true;return false;}
+const leaveDates=()=>db.meta.leaves.map(l=>l.date);
+const isWorkingDay=s=>!isOffByRule(s)&&!leaveDates().includes(s);
+function updatedSet(){const s=new Set(db.tasks.filter(t=>t.done).map(dDate));leaveDates().forEach(d=>s.add(d));return s;}
+const isUpdated=s=>updatedSet().has(s);
+function missedDays(){const out=[],T=todayStr(),since=db.meta.since||T,u=updatedSet();for(let i=1;i<=14;i++){const s=addDays(T,-i);if(s<since)break;if(isWorkingDay(s)&&!u.has(s))out.push(s);}return out;}
+function afterRemindTime(){return hhmm(new Date())>=(db.meta.remindAt||'17:00');}
+
+/* status document read by the phone-reminder service (dates only, no activity details) */
+async function pushStatus(){if(mode!=='cloud'||!ready)return;const u=[...updatedSet()].sort();const T=todayStr();
+ const st={lastUpdate:u.length?u[u.length-1]:'',today:T,todayUpdated:u.includes(T),off:db.meta.off,leaves:leaveDates().filter(d=>d>=addDays(T,-1)),appUrl:CFG.appUrl||location.href.split('#')[0],tz:'Asia/Kolkata'};
+ const key=JSON.stringify(st);if(key===lastStatus)return;lastStatus=key;
+ try{await fb.setDoc(fb.doc(fb.fs,'status',uid),Object.assign({updatedAt:new Date().toISOString()},st));}catch(e){console.warn(e);lastStatus='';}}
+
+/* ---------- recurring ---------- */
+function stepDate(s,rep){if(rep==='weekly')return addDays(s,7);
+ if(rep==='monthly'){const d=pd(s),day=d.getDate();const n=new Date(d.getFullYear(),d.getMonth()+1,1);const last=new Date(n.getFullYear(),n.getMonth()+1,0).getDate();n.setDate(Math.min(day,last));return ymd(n);}
+ let n=addDays(s,1);for(let i=0;i<14;i++){const w=pd(n).getDay();if(rep==='daily'||(rep==='weekdays'&&w>=1&&w<=5)||(rep==='workdays'&&!isOffByRule(n)))return n;n=addDays(n,1);}return n;}
+function nextDue(t){const T=todayStr();let n=stepDate(t.due||T,t.repeat);let g=0;while(n<=T&&g++<400)n=stepDate(n,t.repeat);return n;}
+const REP={none:'',daily:'Every day',workdays:'Every working day',weekdays:'Mon–Fri',weekly:'Every week',monthly:'Every month'};
+
+/* ---------- navigation ---------- */
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
+function show(v){document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));
+ document.querySelectorAll('main>section').forEach(s=>s.classList.add('hide'));$('#view-'+v).classList.remove('hide');window.scrollTo(0,0);render();}
+
+/* ---------- categories ---------- */
+function fillCats(){const opts=db.meta.cats.map(c=>`<option>${esc(c)}</option>`).join('');
+ ['#t-cat','#d-cat'].forEach(id=>{const el=$(id),v=el.value;el.innerHTML=opts;if(v&&db.meta.cats.includes(v))el.value=v;});
+ ['#t-filter','#sv-cat','#r-cat'].forEach(id=>{const el=$(id),v=el.value;el.innerHTML=`<option value="">${id==='#t-filter'?'All categories':'All'}</option>`+opts;el.value=v;});
+ $('#cat-list').innerHTML=db.meta.cats.map((c,i)=>`<span class="chip" style="padding:4px 4px 4px 10px">${esc(c)} <button class="icon" style="min-height:24px;min-width:24px;padding:0 4px;font-size:12px" data-delcat="${i}" aria-label="Remove">✕</button></span>`).join('');}
+$('#cat-list').onclick=async e=>{const b=e.target.closest('[data-delcat]');if(!b)return;const i=+b.dataset.delcat;
+ if(await ask('Remove category "'+db.meta.cats[i]+'"? Existing records keep it.',false,'Remove')){db.meta.cats.splice(i,1);await putMeta();fillCats();}};
+$('#cat-add').onclick=async()=>{const v=$('#cat-new').value.trim();if(v&&!db.meta.cats.includes(v)){db.meta.cats.push(v);await putMeta();fillCats();$('#cat-new').value='';toast('Category added');}};
+
+/* ---------- tasks ---------- */
+async function newTask(done){const title=$('#t-title').value.trim();if(!title){$('#t-title').focus();return;}
+ const now=new Date();
+ const t={id:uidGen(),title,cat:$('#t-cat').value,pri:$('#t-pri').value,due:$('#t-due').value,time:$('#t-time').value,repeat:done?'none':$('#t-rep').value,notes:$('#t-notes').value.trim(),created:now.toISOString(),done:done?now.toISOString():null,remark:''};
+ $('#f-task').reset();$('#t-pri').value='Medium';$('#t-due').value=todayStr();$('#t-cat').value=t.cat;
+ await putTask(t);toast(done?'Saved to activities ✔':'Task added');}
+$('#f-task').onsubmit=e=>{e.preventDefault();newTask(false);};
+$('#b-quick').onclick=()=>newTask(true);
+
+async function complete(id){const t=db.tasks.find(x=>x.id===id);if(!t)return;
+ const r=await ask('Done! Add an outcome / remark (optional)',true,'Save');if(r===null){render();return;}
+ const now=new Date();t.done=now.toISOString();t.doneDate=ymd(now);t.doneTime=hhmm(now);t.remark=r.trim();
+ if(t.repeat&&t.repeat!=='none'&&!t.spawned){const n={...t,id:uidGen(),due:nextDue(t),done:null,doneDate:null,doneTime:null,remark:'',spawned:null,created:now.toISOString()};t.spawned=n.id;await putTask(n);toast('Saved ✔ Next one due '+fmtD(n.due));}
+ else toast('Saved to activities ✔');
+ await putTask(t);}
+async function undo(id){const t=db.tasks.find(x=>x.id===id);t.done=null;await putTask(t);toast('Moved back to pending');}
+async function del(id){if(await ask('Delete this record permanently?',false,'Delete'))await delTask(id);}
+
+function taskHTML(t,saved){const T=todayStr(),od=!saved&&t.due&&t.due<T;
+ return `<div class="task">
+  ${saved?'<span style="font-size:20px;line-height:1.3">✅</span>':`<input type="checkbox" class="chk" title="Mark complete" aria-label="Mark complete" data-act="complete" data-id="${t.id}">`}
+  <div class="body"><div class="t">${esc(t.title)}</div>
+   <div class="meta"><span class="chip">${esc(t.cat)}</span><span class="chip p-${esc(t.pri)}">${esc(t.pri)}</span>
+   ${t.repeat&&t.repeat!=='none'?`<span class="chip">🔁 ${REP[t.repeat]||''}</span>`:''}
+   ${saved?`<span>Completed ${fmtD(dDate(t))} at ${esc(dTime(t))}</span>`:(t.due?`<span class="${od?'overdue':''}">Due ${fmtD(t.due)}${t.time?' '+esc(t.time):''}${od?' (overdue)':''}</span>`:'')}
+   </div>
+   ${t.notes?`<div class="notes">${esc(t.notes)}</div>`:''}
+   ${saved&&t.remark?`<div class="notes"><b>Outcome:</b> ${esc(t.remark)}</div>`:''}
+  </div>
+  ${saved?`<button class="icon" title="Move back to pending" aria-label="Move back to pending" data-act="undo" data-id="${t.id}">↩</button>`:`<button class="icon" title="Add to calendar" aria-label="Add to calendar" data-act="cal" data-id="${t.id}">📅</button>`}
+  <button class="icon" title="Delete" aria-label="Delete" data-act="del" data-id="${t.id}">🗑</button></div>`;}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const id=b.dataset.id;
+ ({complete,undo,del,cal:calSheet}[b.dataset.act])(id);});
+
+/* ---------- calendar ---------- */
+const RRULE={daily:'FREQ=DAILY',weekdays:'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR',workdays:'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR,SA',weekly:'FREQ=WEEKLY',monthly:'FREQ=MONTHLY'};
+function evTimes(date,time,mins){if(!time)return{allDay:true,s:date,e:addDays(date,1)};const st=new Date(pd(date));const[h,m]=time.split(':').map(Number);st.setHours(h,m,0,0);const en=new Date(st.getTime()+(mins||30)*60000);return{allDay:false,st,en};}
+const gFmt=d=>d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'T'+pad(d.getHours())+pad(d.getMinutes())+'00';
+const isoLocal=d=>ymd(d)+'T'+pad(d.getHours())+':'+pad(d.getMinutes())+':00';
+function calLinks(title,details,date,time,rep){const ev=evTimes(date,time);const q=encodeURIComponent;
+ const g='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+q(title)+'&details='+q(details)+'&dates='+(ev.allDay?ev.s.replace(/-/g,'')+'/'+ev.e.replace(/-/g,''):gFmt(ev.st)+'/'+gFmt(ev.en))+'&ctz=Asia/Kolkata'+(RRULE[rep]?'&recur='+q('RRULE:'+RRULE[rep]):'');
+ const op=ev.allDay?'&startdt='+date+'&enddt='+ev.e+'&allday=true':'&startdt='+q(isoLocal(ev.st))+'&enddt='+q(isoLocal(ev.en));
+ const o=host=>'https://'+host+'/calendar/0/deeplink/compose?path=%2Fcalendar%2Faction%2Fcompose&rru=addevent&subject='+q(title)+'&body='+q(details)+op;
+ return{g,ow:o('outlook.office.com'),op:o('outlook.live.com')};}
+function icsText(title,details,date,time,rep,alarmMin){const ev=evTimes(date,time);const e=s=>String(s).replace(/[\\;,]/g,m=>'\\'+m).replace(/\n/g,'\\n');
+ const stamp=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
+ const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Daily Activity Manager//EN','BEGIN:VEVENT','UID:'+uidGen()+'@activity','DTSTAMP:'+stamp,'SUMMARY:'+e(title),'DESCRIPTION:'+e(details)];
+ if(ev.allDay)L.push('DTSTART;VALUE=DATE:'+date.replace(/-/g,''),'DTEND;VALUE=DATE:'+ev.e.replace(/-/g,''));else L.push('DTSTART;TZID=Asia/Kolkata:'+gFmt(ev.st),'DTEND;TZID=Asia/Kolkata:'+gFmt(ev.en));
+ if(RRULE[rep])L.push('RRULE:'+RRULE[rep]);
+ L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+e(title),'TRIGGER:'+(ev.allDay?'PT9H':'-PT'+(alarmMin??15)+'M'),'END:VALARM','END:VEVENT','END:VCALENDAR');return L.join('\r\n');}
+let pendingIcs=null;
+function calSheet(id){const t=db.tasks.find(x=>x.id===id);if(!t)return;const date=t.due||todayStr();
+ const det=[t.cat,t.pri+' priority',t.notes].filter(Boolean).join(' · ');const L=calLinks(t.title,det,date,t.time,t.repeat);
+ pendingIcs={name:'task_'+date+'.ics',text:icsText(t.title,det,date,t.time,t.repeat,15)};
+ sheet('Add to calendar',`<p class="sub">${esc(t.title)} · ${fmtD(date)}${t.time?' '+esc(t.time):' (all day)'}${t.repeat!=='none'?' · '+REP[t.repeat]:''}</p>
+ <div class="linklist"><a href="${L.g}" target="_blank" rel="noopener">🟦 Google Calendar<small>Opens Google Calendar with the event filled in</small></a>
+ <a href="${L.ow}" target="_blank" rel="noopener">🟪 Outlook – work / university account<small>Microsoft 365 (outlook.office.com)</small></a>
+ <a href="${L.op}" target="_blank" rel="noopener">🟪 Outlook.com – personal account<small>outlook.live.com</small></a>
+ <a href="#" id="ics-dl">📱 Phone calendar (.ics file)<small>Works with iPhone, Android and desktop Outlook; includes an alert</small></a></div>
+ ${t.repeat==='workdays'?'<p class="kv">Note: calendars repeat this Mon–Sat; they cannot skip the 3rd Saturday.</p>':''}
+ <div class="row end"><button class="btn ghost" id="m-close">Close</button></div>`);
+ $('#m-close').onclick=closeSheet;$('#ics-dl').onclick=ev=>{ev.preventDefault();dl(pendingIcs.text,pendingIcs.name,'text/calendar');};}
+$('#b-ics-daily').onclick=()=>{const at=db.meta.remindAt||'17:00';const url=CFG.appUrl||location.href.split('#')[0];
+ dl(icsText("Update today's activity",'Open '+url+' and record today’s work',todayStr(),at,'workdays',0),'daily_update_reminder.ics','text/calendar');toast('Open the downloaded file to add it');};
+
+/* ---------- rendering ---------- */
+function render(){const T=todayStr(),W=weekStart();const pend=db.tasks.filter(t=>!t.done),done=db.tasks.filter(t=>t.done);
+ $('#s-pending').textContent=pend.length;$('#s-today').textContent=done.filter(t=>dDate(t)===T).length;
+ $('#s-overdue').textContent=pend.filter(t=>t.due&&t.due<T).length;$('#s-week').textContent=done.filter(t=>dDate(t)>=W).length;
+ const pr={High:0,Medium:1,Low:2},f=$('#t-filter').value,k=t=>(t.due||'9999')+(t.time||'99');
+ const P=pend.filter(t=>!f||t.cat===f).sort((a,b)=>k(a)<k(b)?-1:k(a)>k(b)?1:pr[a.pri]-pr[b.pri]);
+ $('#list-pending').innerHTML=P.length?P.map(t=>taskHTML(t,false)).join(''):'<div class="empty">No pending tasks 🎉 Add one above.</div>';
+ const q=$('#sv-q').value.toLowerCase(),c=$('#sv-cat').value,fr=$('#sv-from').value,to=$('#sv-to').value;
+ const S=done.filter(t=>{const d=dDate(t);return(!c||t.cat===c)&&(!fr||d>=fr)&&(!to||d<=to)&&(!q||(t.title+' '+t.notes+' '+t.remark).toLowerCase().includes(q));}).sort((a,b)=>(dDate(b)+dTime(b)).localeCompare(dDate(a)+dTime(a)));
+ $('#list-saved').innerHTML=S.length?S.map(t=>taskHTML(t,true)).join(''):'<div class="empty">No saved activities yet. Tick a task when done and it is saved here.</div>';
+ $('#bk-info').textContent='Total records: '+db.tasks.length+(db.meta.lastBackup?' · Last backup: '+fmtD(db.meta.lastBackup.slice(0,10)):' · No backup file taken yet');
+ renderAlerts();renderLeaves();}
+['#t-filter','#sv-q','#sv-cat','#sv-from','#sv-to'].forEach(id=>$(id).addEventListener('input',render));
+
+function renderAlerts(){const T=todayStr();let h='';
+ if(isWorkingDay(T)&&!isUpdated(T))h+=`<div class="alert ${afterRemindTime()?'red':'amber'}"><span><b>Today's activity is not updated yet.</b> ${afterRemindTime()?'Please update now.':'Remember to record at least one activity today.'}</span><button class="btn sm" data-upd="${T}">Update now</button></div>`;
+ else if(isUpdated(T))h+=`<div class="alert green"><span>✔ Today's activity is updated${leaveDates().includes(T)?' (leave / holiday)':''}.</span></div>`;
+ else h+=`<div class="alert green"><span>Today is a holiday – no update needed.</span></div>`;
+ const m=missedDays();if(m.length)h+=`<div class="alert red"><span><b>Not updated:</b> ${m.slice(0,6).map(fmtD).join(', ')}${m.length>6?' …':''}</span><button class="btn sm" data-upd="${m[0]}">Fill ${fmtD(m[0])}</button></div>`;
+ $('#alerts').innerHTML=h;}
+$('#alerts').onclick=e=>{const b=e.target.closest('[data-upd]');if(b)openDaily(b.dataset.upd,true);};
+
+/* ---------- mandatory daily update ---------- */
+let dailyDate=null;
+function openDaily(date,user){dailyDate=date;const T=todayStr();
+ $('#d-title').textContent=date===T?"Update today's activity":'Update activity for '+fmtD(date);
+ $('#d-sub').textContent=date===T?'Today is a working day and nothing has been recorded yet. Please record what you did.':'Nothing was recorded for this working day. Please fill it in now.';
+ $('#d-pending').classList.toggle('hide',date!==T||!db.tasks.some(t=>!t.done));
+ $('#d-time').value=date===T?hhmm(new Date()):'17:00';$('#d-cat').value=$('#d-cat').value||db.meta.cats[0]||'';
+ $('#daily').classList.remove('hide');setTimeout(()=>$('#d-what').focus(),60);}
+function checkDaily(){if(!ready)return;const dlg=$('#daily');
+ if(!dlg.classList.contains('hide')){if(dailyDate&&isUpdated(dailyDate))dlg.classList.add('hide');else return;}
+ if(Date.now()<dailyHold)return;const T=todayStr();
+ if(isWorkingDay(T)&&!isUpdated(T)&&afterRemindTime())return openDaily(T);
+ const m=missedDays();if(m.length&&afterRemindTime()===false&&m[0]===addDays(T,-1))return openDaily(m[0]);}
+$('#f-daily').onsubmit=async e=>{e.preventDefault();const w=$('#d-what').value.trim();if(!w)return;const date=dailyDate,tm=$('#d-time').value||'17:00';
+ const ts=pd(date);const[h,mi]=tm.split(':').map(Number);ts.setHours(h,mi);
+ const t={id:uidGen(),title:w,cat:$('#d-cat').value,pri:'Medium',due:'',time:'',repeat:'none',notes:'',created:new Date().toISOString(),done:ts.toISOString(),doneDate:date,doneTime:tm,remark:$('#d-out').value.trim()};
+ $('#d-what').value='';$('#d-out').value='';$('#daily').classList.add('hide');await putTask(t);toast('Saved for '+fmtD(date)+' ✔');};
+$('#d-leave').onclick=async()=>{const date=dailyDate;if(!leaveDates().includes(date))db.meta.leaves.push({date,why:'Leave / holiday'});$('#daily').classList.add('hide');await putMeta();toast(fmtD(date)+' marked as leave / holiday');};
+$('#d-pending').onclick=()=>{$('#daily').classList.add('hide');dailyHold=Date.now()+10*60000;show('tasks');setTimeout(()=>$('#list-pending').scrollIntoView({behavior:'smooth'}),80);toast('Tick a task to complete today’s update');};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();checkDaily();}});
+setInterval(()=>{renderAlerts();checkDaily();},60000);
+
+/* ---------- reports ---------- */
+function range(){const p=$('#r-period').value,n=new Date();let a,b=todayStr();
+ if(p==='today')a=b;else if(p==='week')a=weekStart();else if(p==='month')a=ymd(new Date(n.getFullYear(),n.getMonth(),1));
+ else if(p==='lastmonth'){a=ymd(new Date(n.getFullYear(),n.getMonth()-1,1));b=ymd(new Date(n.getFullYear(),n.getMonth(),0));}
+ else if(p==='year')a=n.getFullYear()+'-01-01';else{a=$('#r-from').value||'2000-01-01';b=$('#r-to').value||b;}return[a,b];}
+$('#r-period').onchange=()=>{if($('#r-period').value!=='custom'){const[a,b]=range();$('#r-from').value=a;$('#r-to').value=b;}};
+function reportRows(){const[a,b]=range(),c=$('#r-cat').value;return{a,b,rows:db.tasks.filter(t=>t.done).filter(t=>{const d=dDate(t);return d>=a&&d<=b&&(!c||t.cat===c);}).sort((x,y)=>(dDate(x)+dTime(x)).localeCompare(dDate(y)+dTime(y)))};}
+function showReport(){const{a,b,rows}=reportRows();const by={};rows.forEach(t=>by[t.cat]=(by[t.cat]||0)+1);const max=Math.max(1,...Object.values(by));
+ const pendingIn=db.tasks.filter(t=>!t.done&&t.due&&t.due<=b).length;const days=new Set(rows.map(dDate)).size;
+ let wd=0,miss=[];const u=updatedSet();for(let s=a;s<=b&&s<=todayStr();s=addDays(s,1)){if(isWorkingDay(s)){wd++;if(!u.has(s))miss.push(s);}if(wd>400)break;}
+ const P=db.meta.profile;
+ $('#report-out').innerHTML=`<div class="rep-head"><h3>Activity Report</h3>${P.name?`<p><b>${esc(P.name)}</b>${P.desig?', '+esc(P.desig):''}</p>`:''}
+  <p>Period: ${fmtD(a)} to ${fmtD(b)}${$('#r-cat').value?' · Category: '+esc($('#r-cat').value):''}</p></div>
+  <div class="stats"><div class="stat"><b>${rows.length}</b><span>Activities completed</span></div><div class="stat"><b>${days}</b><span>Days with activity</span></div>
+  <div class="stat"><b>${wd-miss.length}/${wd}</b><span>Working days updated</span></div><div class="stat"><b>${pendingIn}</b><span>Still pending (due by end date)</span></div></div>
+  ${miss.length?`<p class="kv">Working days not updated: ${miss.map(fmtD).join(', ')}</p>`:''}
+  <h2>Category-wise summary</h2>
+  ${Object.keys(by).length?`<table style="margin-bottom:14px"><tr><th>Category</th><th style="width:70px">Count</th><th>Share</th></tr>${Object.entries(by).sort((x,y)=>y[1]-x[1]).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${v}</td><td><div class="bar" style="width:${v/max*100}%"></div></td></tr>`).join('')}</table>`:''}
+  <h2>Activity log</h2>
+  ${rows.length?`<div class="scroll"><table><tr><th>S.No.</th><th>Date</th><th>Time</th><th>Activity</th><th>Category</th><th>Priority</th><th>Outcome / Remarks</th></tr>
+  ${rows.map((t,i)=>`<tr><td>${i+1}</td><td style="white-space:nowrap">${fmtD(dDate(t))}</td><td>${esc(dTime(t))}</td><td>${esc(t.title)}${t.notes?`<div style="color:#667085;font-size:12px">${esc(t.notes)}</div>`:''}</td><td>${esc(t.cat)}</td><td>${esc(t.pri)}</td><td>${esc(t.remark)}</td></tr>`).join('')}</table></div>`:'<div class="empty">No completed activities in this period.</div>'}
+  <p class="kv" style="font-size:11.5px;margin-top:14px">Generated on ${fmtD(todayStr())} at ${hhmm(new Date())}</p>`;}
+$('#r-go').onclick=showReport;
+$('#r-print').onclick=()=>{showReport();try{window.print();}catch(e){toast('Printing is blocked here');}};
+$('#r-csv').onclick=()=>{const{a,b,rows}=reportRows();const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+ const csv=['S.No.,Date,Time,Activity,Category,Priority,Notes,Outcome/Remarks'].concat(rows.map((t,i)=>[i+1,fmtD(dDate(t)),dTime(t),q(t.title),q(t.cat),t.pri,q(t.notes),q(t.remark)].join(','))).join('\r\n');
+ dl('﻿'+csv,`Activity_Report_${a}_to_${b}.csv`,'text/csv');};
+$('#r-copy').onclick=async()=>{const{rows}=reportRows();const c=v=>String(v??'').replace(/[\t\n]/g,' ');
+ const tsv=['S.No.\tDate\tTime\tActivity\tCategory\tPriority\tNotes\tOutcome/Remarks'].concat(rows.map((t,i)=>[i+1,fmtD(dDate(t)),dTime(t),c(t.title),c(t.cat),t.pri,c(t.notes),c(t.remark)].join('\t'))).join('\n');
+ try{await navigator.clipboard.writeText(tsv);toast('Copied – paste into Excel');}catch(e){toast('Copy is not allowed here');}};
+let cdl=null;try{if(window.claude&&claude.use)claude.use('downloads').then(d=>cdl=d).catch(()=>{});}catch(e){}
+async function dl(text,name,type){if(cdl){try{await cdl.save({filename:name,data:text});}catch(e){toast('Download cancelled');}return;}
+ const u=URL.createObjectURL(new Blob([text],{type}));const l=document.createElement('a');l.href=u;l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);}
+
+/* ---------- settings ---------- */
+function fillSettings(){const m=db.meta;$('#st-name').value=m.profile.name||'';$('#st-desig').value=m.profile.desig||'';$('#st-time').value=m.remindAt||'17:00';
+ $('#off-sun').checked=!!m.off.sun;$('#off-sat3').checked=!!m.off.sat3;$('#off-sat').checked=!!m.off.satAll;}
+$('#st-save').onclick=async()=>{db.meta.profile={name:$('#st-name').value.trim(),desig:$('#st-desig').value.trim()};await putMeta();toast('Saved');};
+$('#st-rule').onclick=async()=>{db.meta.remindAt=$('#st-time').value||'17:00';db.meta.off={sun:$('#off-sun').checked,sat3:$('#off-sat3').checked,satAll:$('#off-sat').checked};await putMeta();toast('Rule saved');};
+function renderLeaves(){const T=todayStr();const L=db.meta.leaves.filter(l=>l.date>=addDays(T,-30)).sort((a,b)=>a.date.localeCompare(b.date));
+ $('#lv-list').innerHTML=L.length?L.map(l=>`<div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding:6px 0"><span>${fmtD(l.date)} · ${esc(l.why||'Leave')}</span><button class="icon" data-lv="${l.date}" aria-label="Remove">🗑</button></div>`).join(''):'<p class="kv">No leave or holidays added.</p>';}
+$('#lv-add').onclick=async()=>{const d=$('#lv-date').value;if(!d)return;if(!leaveDates().includes(d))db.meta.leaves.push({date:d,why:$('#lv-why').value.trim()||'Leave'});$('#lv-date').value='';$('#lv-why').value='';await putMeta();toast('Added');};
+$('#lv-list').onclick=async e=>{const b=e.target.closest('[data-lv]');if(!b)return;db.meta.leaves=db.meta.leaves.filter(l=>l.date!==b.dataset.lv);await putMeta();};
+$('#bk-dl').onclick=async()=>{db.meta.lastBackup=new Date().toISOString();await putMeta();dl(JSON.stringify(db,null,1),'activity_backup_'+todayStr()+'.json','application/json');};
+$('#bk-up').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=async()=>{try{const d=migrate(JSON.parse(r.result));
+ if(await ask('Restore '+d.tasks.length+' records from this file? Records with the same ID are replaced; others are kept.',false,'Restore')){db.meta=Object.assign(db.meta,d.meta,{since:db.meta.since||d.meta.since});await putMeta();await putMany(d.tasks);fillCats();fillSettings();toast('Backup restored');}}
+ catch(x){toast('Not a valid backup file');}};r.readAsText(f);e.target.value='';};
+
+/* ---------- account / cloud ---------- */
+function setBadge(cls,txt){const b=$('#sync');b.className='badge '+cls;b.textContent=txt;}
+function renderAcct(){const a=$('#acct');
+ if(!CFG.firebase){a.innerHTML='<p class="kv" style="margin-top:0">Cloud sync is <b>not set up</b>. Records are kept only in this browser. Follow the guide (Firebase section) and paste your settings into <code>config.js</code> to sync phone and desktop.</p>';return;}
+ if(mode!=='cloud'){a.innerHTML='<p class="kv" style="margin-top:0">'+(fb===false?'Cloud sync could not load here (no internet, or this preview blocks it). Records are kept on this device.':'Connecting…')+'</p>';return;}
+ a.innerHTML=`<p style="margin-top:0">Signed in as <b>${esc(fb.auth.currentUser?.email||'')}</b>. Your records sync automatically between all devices where you sign in.</p>
+  <p class="kv">Reminder ID (needed once, for setting up phone reminders): <code class="uid">${esc(uid)}</code> <button class="btn sm ghost" id="copy-uid">Copy</button></p>
+  <button class="btn sm ghost" id="b-out">Sign out</button>`;
+ $('#copy-uid').onclick=async()=>{try{await navigator.clipboard.writeText(uid);toast('Copied');}catch(e){toast('Select and copy the ID');}};
+ $('#b-out').onclick=async()=>{if(await ask('Sign out on this device?',false,'Sign out'))fb.signOut(fb.auth);};}
+
+async function loadFirebase(){const base='https://www.gstatic.com/firebasejs/'+FB_VER+'/';
+ const [A,U,F]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js'),import(base+'firebase-firestore.js')]);
+ const app=A.initializeApp(CFG.firebase);const auth=U.getAuth(app);let fs;
+ try{fs=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})});}catch(e){fs=F.initializeFirestore(app,{});}
+ return{auth,fs,...U,...F};}
+const AUTH_MSG={'auth/invalid-credential':'Email or password is wrong.','auth/wrong-password':'Email or password is wrong.','auth/user-not-found':'No account with this email. Tap "Create account".','auth/email-already-in-use':'An account already exists for this email. Tap "Sign in".','auth/weak-password':'Use at least 6 characters.','auth/invalid-email':'Please enter a valid email.','auth/network-request-failed':'No internet connection.','auth/popup-blocked':'The browser blocked the Google window. Use email and password instead.','auth/popup-closed-by-user':'Google sign-in was closed.','auth/unauthorized-domain':'This web address is not authorised in Firebase (Authentication › Settings › Authorised domains).','auth/too-many-requests':'Too many attempts. Wait a few minutes.','auth/operation-not-allowed':'This sign-in method is not enabled in Firebase.'};
+const authErr=e=>{$('#a-err').textContent=AUTH_MSG[e.code]||(e.message||'Sign-in failed');};
+function wireAuth(){$('#a-google-wrap').classList.toggle('hide',CFG.allowGoogleSignIn===false);
+ $('#f-auth').onsubmit=async e=>{e.preventDefault();$('#a-err').textContent='';$('#a-in').disabled=true;try{await fb.signInWithEmailAndPassword(fb.auth,$('#a-email').value.trim(),$('#a-pass').value);}catch(x){authErr(x);}$('#a-in').disabled=false;};
+ $('#a-new').onclick=async()=>{$('#a-err').textContent='';const em=$('#a-email').value.trim(),pw=$('#a-pass').value;if(!em||pw.length<6){$('#a-err').textContent='Enter your email and a password of 6+ characters, then tap Create account.';return;}
+  try{await fb.createUserWithEmailAndPassword(fb.auth,em,pw);}catch(x){authErr(x);}};
+ $('#a-reset').onclick=async()=>{const em=$('#a-email').value.trim();if(!em){$('#a-err').textContent='Type your email first.';return;}try{await fb.sendPasswordResetEmail(fb.auth,em);$('#a-err').textContent='Password-reset email sent. Check your inbox.';}catch(x){authErr(x);}};
+ $('#a-google').onclick=async()=>{$('#a-err').textContent='';try{await fb.signInWithPopup(fb.auth,new fb.GoogleAuthProvider());}catch(x){authErr(x);}};}
+
+function stopListeners(){unsub.forEach(f=>{try{f();}catch(e){}});unsub=[];}
+async function startCloud(user){stopListeners();mode='cloud';uid=user.uid;ready=false;lastStatus='';
+ const cached=lsGet(cacheKey());db=migrate(cached);fillCats();fillSettings();render();renderAcct();setBadge('off','Connecting…');
+ let gotTasks=false,gotMeta=false;const go=async()=>{if(!gotTasks||!gotMeta||ready)return;ready=true;if(!db.meta.since){db.meta.since=todayStr();await putMeta();}await offerUpload();afterChange();};
+ unsub.push(fb.onSnapshot(fb.collection(fb.fs,'users',uid,'tasks'),{includeMetadataChanges:true},s=>{
+  db.tasks=s.docs.map(d=>cleanTask(d.data()));persistLocal();render();
+  setBadge(s.metadata.fromCache?'off':'ok',s.metadata.fromCache?'Offline – will sync':(s.metadata.hasPendingWrites?'Saving…':'Synced'));
+  if(!gotTasks){gotTasks=true;go();}else{checkDaily();pushStatus();}},e=>{console.error(e);setBadge('off','Sync error – check Firestore rules');}));
+ unsub.push(fb.onSnapshot(fb.doc(fb.fs,'users',uid),s=>{
+  if(s.exists()&&s.data().meta){db.meta=migrate({meta:s.data().meta}).meta;persistLocal();fillCats();fillSettings();render();}
+  if(!gotMeta){gotMeta=true;if(!s.exists())putMeta();go();}else{checkDaily();pushStatus();}},e=>console.error(e)));}
+async function offerUpload(){const local=migrate(lsGet(KEY));const flag=KEY+'_uploaded_'+uid;
+ if(!local.tasks.length||lsGet(flag))return;
+ const ok=await ask(`This device has ${local.tasks.length} records saved before you signed in. Copy them into your account?`,false,'Copy to account');
+ lsSet(flag,true);if(ok){const m=local.meta;db.meta.cats=[...new Set([...db.meta.cats,...m.cats])];if(!db.meta.profile.name)db.meta.profile=m.profile;await putMeta();await putMany(local.tasks);toast('Records copied to your account ✔');}}
+
+function startLocal(){stopListeners();mode='local';uid=null;db=migrate(lsGet(KEY));if(!db.meta.since){db.meta.since=todayStr();persistLocal();}
+ fillCats();fillSettings();ready=true;setBadge('loc','This device only');renderAcct();afterChange();}
+
+/* ---------- install (PWA) ---------- */
+let deferred=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('#b-install').classList.remove('hide');});
+$('#b-install').onclick=async()=>{if(deferred){deferred.prompt();await deferred.userChoice;deferred=null;$('#b-install').classList.add('hide');}
+ else sheet('Install on iPhone / iPad','<p>In Safari, tap the <b>Share</b> button (square with arrow), then <b>Add to Home Screen</b>, then <b>Add</b>.</p><div class="row end"><button class="btn" id="m-close">OK</button></div>'),$('#m-close').onclick=closeSheet;};
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+if(isIOS&&!standalone)$('#b-install').classList.remove('hide');
+try{if('serviceWorker' in navigator&&location.protocol==='https:'&&window.top===window.self)navigator.serviceWorker.register('sw.js').catch(()=>{});}catch(e){}
+
+/* ---------- start ---------- */
+$('#today').textContent=new Date().toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+$('#t-due').value=todayStr();$('#r-period').onchange();
+(async()=>{
+ if(!CFG.firebase){startLocal();return;}
+ db=migrate(null);fillCats();renderAcct();
+ try{fb=await loadFirebase();}catch(e){console.warn('Firebase unavailable',e);fb=false;startLocal();return;}
+ wireAuth();
+ fb.onAuthStateChanged(fb.auth,u=>{if(u){$('#auth').classList.add('hide');startCloud(u);}else{stopListeners();mode='local';ready=false;$('#daily').classList.add('hide');$('#auth').classList.remove('hide');setBadge('loc','Signed out');}});
+})();
+}
+</script>
+</body>
+</html>
